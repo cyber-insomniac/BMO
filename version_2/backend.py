@@ -71,6 +71,7 @@ class BackEnd:
     def busy(self):
         return (media_playing()
                 or game_running.is_set()
+                or photo_showing.is_set()
                 or self.speech_q.unfinished_tasks > 0) 
 
     def speak_and_wait(self, text):
@@ -372,10 +373,18 @@ class BackEnd:
                 continue
             misses = 0
 
-            if self.matches(text, STOP_MUSIC_PHRASES + STOP_VIDEO_PHRASES + STOP_GAME_PHRASES):
+            if self.matches(text, STOP_MUSIC_PHRASES + STOP_VIDEO_PHRASES + STOP_GAME_PHRASES + CAMERA_OFF_PHRASES):
                 music.stop()
                 videos.stop()
                 game_requests.put("quit")
+                camera_off()
+                self.speech_q.join()
+                return
+            if self.matches(text, HIDE_PHOTO_PHRASES):
+                photo_requests.put("hide")
+                return
+            if self.matches(text, SHOW_PHOTO_PHRASES):
+                self.say(show_last_photo())
                 self.speech_q.join()
                 return
             if self.is_shutdown_command(text):

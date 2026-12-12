@@ -250,13 +250,64 @@ def stop_game() -> str:
     game_requests.put("quit")
     return "The game is stopped."
 
-def take_photo():
-    """Take a photo with BMO's camera and save it"""
-    return
+def camera_command(cmd: str, timeout: float = 10) -> str:
+    try:
+        with socket.socket(socket.AF_UNIX) as s:
+            s.settimeout(timeout)
+            s.connect(CAMERA_SOCK)
+            s.sendall(cmd.encode())
+            return s.recv(1024).decode()
+    except OSError:
+        return "error: camera helper not reachable"
+
+def take_photo() -> str:
+    """Take a photo with BMO's camera and save it.
+
+    Returns:
+        The file name of the saved photo.
+    """
+    name = f"photo_{datetime.now():%Y%m%d_%H%M%S}.jpg"
+    reply = camera_command(f"photo {name}")
+    if reply == "ok":
+        photo_requests.put(PHOTO_DIR / name)
+        photo_showing.set()
+        return f"Photo saved as {name} and shown on my screen."
+    if "camera is off" in reply:
+        return "My camera is turned off, so I cannot take a photo."
+    return f"The camera failed: {reply}"
+
+def camera_on() -> str:
+    """Turn BMO's camera on."""
+    return "The camera is on." if camera_command("start") == "ok" else "The camera failed to start."
+
+def camera_off() -> str:
+    """Turn BMO's camera off."""
+    return "The camera is off." if camera_command("stop") == "ok" else "The camera failed to stop."
+
+photo_requests = queue.Queue()
+photo_showing  = threading.Event()        # set while a photo is on the screen
+
+def latest_photo():
+    # names like photo_20261208_081500.jpg sort by time, so the largest name is the newest
+    return max(PHOTO_DIR.glob("photo_*.jpg"), default=None)
+
+def show_last_photo() -> str:
+    """Show the most recent photo on BMO's screen again."""
+    path = latest_photo()
+    if path is None:
+        return "I have not taken any photos yet."
+    photo_requests.put(path)
+    photo_showing.set()
+    return "Showing my last photo."
+
+def hide_photo() -> str:
+    """Close the photo on BMO's screen."""
+    photo_requests.put("hide")
+    return "Okay, the photo is closed."
 
 def print_sticker():
     """Print a sticker"""
     return
 
-TOOLS = {f.__name__: f for f in (take_photo, print_sticker, play_music, play_radio, whats_playing, stop_music, play_video, stop_video, play_game, stop_game)}
+TOOLS = {f.__name__: f for f in (take_photo, print_sticker, play_music, play_radio, whats_playing, stop_music, play_video, stop_video, play_game, stop_game, take_photo, camera_off, camera_on, latest_photo, show_last_photo, hide_photo)}
 

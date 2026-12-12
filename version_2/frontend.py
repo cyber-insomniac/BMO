@@ -5,6 +5,7 @@ import random
 import threading
 import queue
 import traceback
+import time
 pygame.init()
 
 class FrontEnd:
@@ -14,6 +15,8 @@ class FrontEnd:
         self._clock = pygame.time.Clock()
         self._run = True
         self._game = None
+        self._photo = None
+        self._photo_until = 0.0
 
         self._eye_sleep     = pygame.image.load(str(EYES_PATH / eyes[SLEEPING])).convert_alpha()
         self._eye_listen    = pygame.image.load(str(EYES_PATH / eyes[LISTENING])).convert_alpha()
@@ -73,7 +76,13 @@ class FrontEnd:
             while self._run and not stop.is_set():
                 self.events()
                 self.poll_game_requests()
-                if self._game:
+                self._poll_photo_requests()
+                if self._photo and time.monotonic() > self._photo_until:
+                    self._hide_photo()
+
+                if self._photo:
+                    self._draw_photo()
+                elif self._game:
                     events = pygame.event.get()
                     for event in events:
                         self._game.handle_event(event)
@@ -129,6 +138,41 @@ class FrontEnd:
                 else:
                     name, who = req
                     self._game = GAMES[name](who)
+        except queue.Empty:
+            pass
+
+    def _load_photo(self, path):
+        try:
+            img = pygame.image.load(str(path))
+        except (pygame.error, FileNotFoundError):
+            return None
+        w, h = img.get_size()
+        scale = min(WIDTH / w, HEIGHT / h)                          # fit the screen, keep the proportions
+        return pygame.transform.smoothscale(img, (int(w * scale), int(h * scale))).convert()
+
+    def _hide_photo(self):
+        self._photo = None
+
+    def _draw_photo(self):
+        self._screen.fill("#000000")
+        x = (WIDTH - self._photo.get_width()) // 2
+        y = (HEIGHT - self._photo.get_height()) // 2
+        self._screen.blit(self._photo, (x, y))
+        pygame.display.update()    photo_showing.clear()
+
+    def _poll_photo_requests(self):
+        try:
+            while True:
+                req = photo_requests.get_nowait()
+                if req == "hide":
+                    self._hide_photo()
+                    continue
+                img = self._load_photo(req)
+                if img:
+                    self._photo = img
+                    self._photo_until = time.monotonic() + PHOTO_SECONDS
+                else:
+                    photo_showing.clear()                           # the file could not be loaded
         except queue.Empty:
             pass
 
