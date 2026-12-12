@@ -373,13 +373,14 @@ class BackEnd:
                 continue
             misses = 0
 
-            if self.matches(text, STOP_MUSIC_PHRASES + STOP_VIDEO_PHRASES + STOP_GAME_PHRASES + CAMERA_OFF_PHRASES):
+            if self.matches(text, STOP_MUSIC_PHRASES + STOP_VIDEO_PHRASES + STOP_GAME_PHRASES):
                 music.stop()
                 videos.stop()
                 game_requests.put("quit")
-                camera_off()
                 self.speech_q.join()
                 return
+            if self.matches(text, CAMERA_OFF_PHRASES):
+                camera_off()
             if self.matches(text, HIDE_PHOTO_PHRASES):
                 photo_requests.put("hide")
                 return

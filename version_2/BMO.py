@@ -30,6 +30,7 @@ class BMO:
         return self.BackEnd.state
 
     def run(self):
+        start_camera()
         if self.BackEnd.stop.is_set():
             return
         threading.Thread(target=self.BackEnd.voice_loop, daemon=True).start()
@@ -47,3 +48,4 @@ try:
     bmo.run()
 finally:
     bmo.BackEnd.stop.set()
+    stop_camera()

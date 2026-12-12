@@ -16,6 +16,7 @@ WAKE_WORD           = "hey_BMO"
 VOICE_FILE          = ROOT / "sound_models" / "en_US-amy-medium.onnx"
 PHOTO_DIR           = ROOT / "photos"
 PHOTO_SECONDS       = 30
+CAMERA_SOCK         = "/tmp/bmo_camera.sock"
 WAKE_THRESHOLD      = 0.5                                   # to make sure it doesnt activate without it being said
 WAKE_WINDOW         = 2 * SAMPLERATE                        # the model scores the last two seconds of the audio
 SCORE_EVERY         = 2                                     # Scores every second chunk to keep up

@@ -10,6 +10,8 @@ import json
 import socket
 import os
 import time
+from datetime import datetime
+import traceback
 pygame.init()
 
 def _norm(s):
@@ -259,6 +261,21 @@ def camera_command(cmd: str, timeout: float = 10) -> str:
             return s.recv(1024).decode()
     except OSError:
         return "error: camera helper not reachable"
+
+camera_proc = None
+
+def start_camera():
+    global camera_proc
+    camera_proc = subprocess.Popen(
+        ["/usr/bin/python3", str(BASE / "camera_server.py"), str(PHOTO_DIR)])
+
+def stop_camera():
+    camera_command("quit", timeout=3)
+    if camera_proc:
+        try:
+            camera_proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            camera_proc.terminate()
 
 def take_photo() -> str:
     """Take a photo with BMO's camera and save it.

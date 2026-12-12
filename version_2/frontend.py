@@ -75,6 +75,7 @@ class FrontEnd:
         try:
             while self._run and not stop.is_set():
                 self.events()
+                self._clock.tick(FPS)
                 self.poll_game_requests()
                 self._poll_photo_requests()
                 if self._photo and time.monotonic() > self._photo_until:
@@ -92,7 +93,6 @@ class FrontEnd:
                         self._game = None
                         game_running.clear()
                 else:
-                    self._clock.tick(FPS)
                     self.draw(get_state())
         except KeyboardInterrupt:
             pass
@@ -152,13 +152,14 @@ class FrontEnd:
 
     def _hide_photo(self):
         self._photo = None
+        photo_showing.clear()
 
     def _draw_photo(self):
         self._screen.fill("#000000")
         x = (WIDTH - self._photo.get_width()) // 2
         y = (HEIGHT - self._photo.get_height()) // 2
         self._screen.blit(self._photo, (x, y))
-        pygame.display.update()    photo_showing.clear()
+        pygame.display.update()
 
     def _poll_photo_requests(self):
         try:
